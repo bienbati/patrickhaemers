@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://patrickhaemers.be/</loc><lastmod>2026-11-28</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://patrickhaemers.be/</loc><lastmod>2026-12-06</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://patrickhaemers.be/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://patrickhaemers.be/nl/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://patrickhaemers.be/uk/"/></url>
+  <url><loc>https://patrickhaemers.be/nl/</loc><lastmod>2026-12-06</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://patrickhaemers.be/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://patrickhaemers.be/nl/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://patrickhaemers.be/uk/"/></url>
+  <url><loc>https://patrickhaemers.be/uk/</loc><lastmod>2026-12-06</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://patrickhaemers.be/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://patrickhaemers.be/nl/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://patrickhaemers.be/uk/"/></url>
 </urlset>
