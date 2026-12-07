@@ -103,6 +103,7 @@ details.resume li{margin-bottom:6px}
 .sources li{break-inside:avoid;margin-bottom:6px}
 footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
 h3 a.fl{text-decoration:none}h3 a.fl:hover{color:var(--redl)}a.fiche{font-size:14px;color:var(--soft)}
+.visits{margin:8px 0 0;font-size:13px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -229,7 +230,7 @@ h3 a.fl{text-decoration:none}h3 a.fl:hover{color:var(--redl)}a.fiche{font-size:1
 </ol>
 </div></section>
 
-<footer><div class="wrap">Een site van de familie Haemers · Laatst bijgewerkt: december 2026</div></footer>
+<footer><div class="wrap">Een site van de familie Haemers · Laatst bijgewerkt: december 2026<p class="visits"><span id="vc">…</span> bezoeken sinds 7 december 2026</p><script>(function(){var e=document.getElementById("vc"),k="ph_visit",h=0;try{h=!sessionStorage.getItem(k);}catch(x){}fetch("/compteur.php"+(h?"?hit=1&l=nl":""),{method:h?"POST":"GET",cache:"no-store"}).then(function(r){return r.json();}).then(function(d){try{sessionStorage.setItem(k,"1");}catch(x){}e.textContent=Number(d.total).toLocaleString("nl-BE");}).catch(function(){e.parentNode.style.display="none";});})();</script></div></footer>
 <div class="music" id="music">
 <div class="player"><iframe src="https://open.spotify.com/embed/album/7dlEwUUFUOIIHhxrh92rHp?theme=0" title="Soldout – Le Paradis Perdu (soundtrack van de reeks Haemers)" loading="lazy" allow="autoplay; encrypted-media"></iframe></div>
 <button type="button" id="musicBtn" aria-expanded="false">♪ Muziek van de reeks</button>
