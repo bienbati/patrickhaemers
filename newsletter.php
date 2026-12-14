@@ -9,10 +9,15 @@ header('X-Robots-Tag: noindex');
 
 const SITE = 'https://patrickhaemers.be';
 const FROM = 'nouvelles@patrickhaemers.be';
+const FAMILY_TO = 'kevin.haemers@gmail.com';
 const ADMIN_HASH = '3e54cb0ea861d875741a3eb86d035d911bdfc3c23e5c7bb507554e1b6e0b56e1';
 
 $T = [
  'fr' => [
+  'm_ok' => "Merci. Votre message a bien été transmis à la famille.",
+  'm_empty' => "Le message est vide.",
+  'm_long' => "Le message est trop long (5 000 caractères maximum).",
+  'm_busy' => "Trop de messages reçus en peu de temps. Réessayez un peu plus tard.",
   'ok_sent' => "Merci ! Un e-mail de confirmation vient de vous être envoyé. Cliquez sur le lien qu'il contient pour valider l'inscription.",
   'ok_already' => "Cette adresse est déjà inscrite. Merci !",
   'bad_email' => "Cette adresse e-mail ne semble pas valide.",
@@ -28,6 +33,10 @@ $T = [
   'footer' => "\n\n—\nVous recevez ce message car vous vous êtes inscrit sur patrickhaemers.be.\nSe désinscrire : %s",
  ],
  'nl' => [
+  'm_ok' => "Bedankt. Uw bericht is aan de familie bezorgd.",
+  'm_empty' => "Het bericht is leeg.",
+  'm_long' => "Het bericht is te lang (maximaal 5 000 tekens).",
+  'm_busy' => "Te veel berichten op korte tijd. Probeer het later opnieuw.",
   'ok_sent' => "Bedankt! U ontving zonet een bevestigingsmail. Klik op de link erin om uw inschrijving te bevestigen.",
   'ok_already' => "Dit adres is al ingeschreven. Bedankt!",
   'bad_email' => "Dit e-mailadres lijkt niet geldig.",
@@ -43,6 +52,10 @@ $T = [
   'footer' => "\n\n—\nU ontvangt dit bericht omdat u zich inschreef op patrickhaemers.be.\nUitschrijven: %s",
  ],
  'uk' => [
+  'm_ok' => "Дякуємо. Ваше повідомлення передано родині.",
+  'm_empty' => "Повідомлення порожнє.",
+  'm_long' => "Повідомлення задовге (максимум 5 000 символів).",
+  'm_busy' => "Забагато повідомлень за короткий час. Спробуйте пізніше.",
   'ok_sent' => "Дякуємо! Ми надіслали вам лист для підтвердження. Перейдіть за посиланням у ньому, щоб завершити підписку.",
   'ok_already' => "Цю адресу вже підписано. Дякуємо!",
   'bad_email' => "Ця адреса електронної пошти виглядає неправильною.",
@@ -91,6 +104,16 @@ function send_mail($to, $subject, $body, $unsubUrl = null) {
     if ($unsubUrl) $h .= "List-Unsubscribe: <" . $unsubUrl . ">\r\n";
     return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $h);
 }
+function messages_html() {
+    $all = json_decode((string)@file_get_contents(dirname(store_path()) . '/messages.json'), true);
+    if (!is_array($all) || !$all) return '<h2>Messages reçus</h2><p><small>Aucun message pour l\'instant.</small></p>';
+    $out = '<h2>Messages reçus (' . count($all) . ')</h2>';
+    foreach (array_reverse($all) as $m) {
+        $who = trim(($m['nom'] !== '' ? $m['nom'] : 'Anonyme') . ($m['email'] !== '' ? ' — ' . $m['email'] : ''));
+        $out .= '<div class="r"><small>' . htmlspecialchars($m['date'] . ' · ' . strtoupper($m['langue']) . ' · ' . $m['page']) . '</small><br><b>' . htmlspecialchars($who) . '</b><br>' . nl2br(htmlspecialchars($m['message'])) . '</div>';
+    }
+    return $out;
+}
 function lang_of($l) { return in_array($l, ['fr', 'nl', 'uk'], true) ? $l : 'fr'; }
 function page($lang, $title, $text) {
     global $T;
@@ -132,6 +155,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $a === 'subscribe') {
     $link = SITE . '/newsletter.php?a=confirm&t=' . $token;
     if (!send_mail($email, $L['conf_subject'], sprintf($L['conf_body'], $link))) json_out(false, $L['err']);
     json_out(true, $L['ok_sent']);
+}
+
+// ---------- Témoignage / information envoyée à la famille ----------
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $a === 'message') {
+    $lang = lang_of(isset($_POST['lang']) ? $_POST['lang'] : 'fr');
+    $L = $T[$lang];
+    if (!empty($_POST['website'])) json_out(true, $L['m_ok']);             // piège à robots
+    $msg = trim(isset($_POST['message']) ? (string)$_POST['message'] : '');
+    $name = mb_substr(trim(isset($_POST['nom']) ? (string)$_POST['nom'] : ''), 0, 120);
+    $email = strtolower(trim(isset($_POST['email']) ? (string)$_POST['email'] : ''));
+    $page = mb_substr(trim(isset($_POST['page']) ? (string)$_POST['page'] : ''), 0, 200);
+    if ($msg === '') json_out(false, $L['m_empty']);
+    if (mb_strlen($msg) > 5000) json_out(false, $L['m_long']);
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) json_out(false, $L['bad_email']);
+    $file = dirname(store_path()) . '/messages.json';
+    $fp = @fopen($file, 'c+');
+    if (!$fp) json_out(false, $L['err']);
+    flock($fp, LOCK_EX);
+    $all = json_decode(stream_get_contents($fp), true);
+    if (!is_array($all)) $all = [];
+    $recent = 0;
+    foreach ($all as $m) if (time() - $m['t'] < 3600) $recent++;
+    if ($recent >= 30) { flock($fp, LOCK_UN); fclose($fp); json_out(false, $L['m_busy']); }
+    $all[] = ['t' => time(), 'date' => date('Y-m-d H:i'), 'langue' => $lang, 'nom' => $name, 'email' => $email, 'page' => $page, 'message' => $msg];
+    ftruncate($fp, 0); rewind($fp);
+    fwrite($fp, json_encode($all, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    fflush($fp); flock($fp, LOCK_UN); fclose($fp);
+    $body = "Nouveau message reçu sur patrickhaemers.be\n\n"
+          . "Nom : " . ($name !== '' ? $name : '(non indiqué)') . "\n"
+          . "E-mail : " . ($email !== '' ? $email : '(non indiqué)') . "\n"
+          . "Langue : " . strtoupper($lang) . "\nPage : " . $page . "\n\n" . $msg . "\n";
+    $h  = "From: =?UTF-8?B?" . base64_encode('patrickhaemers.be') . "?= <" . FROM . ">\r\n";
+    if ($email !== '') $h .= "Reply-To: " . $email . "\r\n";
+    $h .= "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+    @mail(FAMILY_TO, '=?UTF-8?B?' . base64_encode('Nouveau message sur patrickhaemers.be' . ($name !== '' ? ' — ' . $name : '')) . '?=', $body, $h);
+    json_out(true, $L['m_ok']);
 }
 
 // ---------- Confirmation / désinscription (liens des e-mails) ----------
@@ -201,7 +260,8 @@ if (isset($_GET['admin'])) {
        . '<label>Message en ukrainien <small>(vide = la version française est envoyée)</small></label><textarea name="msg_uk"></textarea>'
        . '<label>Envoyer d\'abord un test à <small>(laisser vide pour envoyer à tous les abonnés)</small></label><input name="test" type="email" placeholder="votre adresse">'
        . '<button type="submit">Envoyer</button></form>'
-       . '<p><small>Le lien de désinscription est ajouté automatiquement en bas de chaque message.</small></p></main></body></html>';
+       . '<p><small>Le lien de désinscription est ajouté automatiquement en bas de chaque message.</small></p>'
+       . messages_html() . '</main></body></html>';
     exit;
 }
 
