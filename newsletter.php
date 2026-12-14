@@ -8,8 +8,8 @@ mb_internal_encoding('UTF-8');
 header('X-Robots-Tag: noindex');
 
 const SITE = 'https://patrickhaemers.be';
-const FROM = 'nouvelles@patrickhaemers.be';
-const FAMILY_TO = 'kevin.haemers@gmail.com';
+const FROM = 'news@patrickhaemers.be';
+const FAMILY_TO = 'info@patrickhaemers.be';
 const ADMIN_HASH = '3e54cb0ea861d875741a3eb86d035d911bdfc3c23e5c7bb507554e1b6e0b56e1';
 
 $T = [
